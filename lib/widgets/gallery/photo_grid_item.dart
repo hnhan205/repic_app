@@ -12,11 +12,17 @@ class PhotoGridItem extends StatelessWidget {
     required this.photo,
     required this.category,
     required this.onTap,
+    this.onLongPress,
+    this.isSelectionMode = false,
+    this.isSelected = false,
   });
 
   final Photo photo;
   final Category? category;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool isSelectionMode;
+  final bool isSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -25,91 +31,135 @@ class PhotoGridItem extends StatelessWidget {
         : AppTheme.uncategorizedBorderColor;
     final isUncategorized = category == null;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: CustomPaint(
-          foregroundPainter: isUncategorized
-              ? _DashedBorderPainter(
-                  color: borderColor,
-                  strokeWidth: 2,
-                  radius: 6,
-                )
-              : null,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: isUncategorized
-                  ? null
-                  : Border.all(
-                      color: borderColor,
-                      width: 3,
-                    ),
-              color: const Color(0xFF27272A),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Hero(
-                  tag: 'photo_${photo.id}',
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(isUncategorized ? 4 : 3),
-                    child: Image.file(
-                      File(photo.imagePath),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.broken_image_outlined,
-                              color: Color(0xFFA1A1AA),
-                              size: 24,
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Lỗi ảnh',
-                              style: TextStyle(
-                                fontSize: 11,
+    return AnimatedScale(
+      scale: isSelected ? 0.92 : 1.0,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOutCubic,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          borderRadius: BorderRadius.circular(6),
+          child: CustomPaint(
+            foregroundPainter: isUncategorized && !isSelected
+                ? _DashedBorderPainter(
+                    color: borderColor,
+                    strokeWidth: 2,
+                    radius: 6,
+                  )
+                : null,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: isSelected
+                    ? Border.all(
+                        color: AppTheme.accentBlue,
+                        width: 3,
+                      )
+                    : (isUncategorized
+                        ? null
+                        : Border.all(
+                            color: borderColor,
+                            width: 3,
+                          )),
+                color: const Color(0xFF27272A),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: 'photo_${photo.id}',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        isUncategorized && !isSelected ? 4 : 3,
+                      ),
+                      child: Image.file(
+                        File(photo.imagePath),
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.broken_image_outlined,
                                 color: Color(0xFFA1A1AA),
+                                size: 24,
                               ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 6,
-                  bottom: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: category != null
-                          ? Color(category!.colorValue)
-                          : const Color(0xFF09090B).withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: Text(
-                      category?.name ?? 'Chưa gán',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                              SizedBox(height: 4),
+                              Text(
+                                'Lỗi ảnh',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFFA1A1AA),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
-                ),
-              ],
+                  if (isSelected)
+                    Container(
+                      color: AppTheme.accentBlue.withValues(alpha: 0.22),
+                    ),
+                  Positioned(
+                    left: 6,
+                    bottom: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: category != null
+                            ? Color(category!.colorValue)
+                            : const Color(0xFF09090B).withValues(alpha: 0.8),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: Text(
+                        category?.name ?? 'Chưa gán',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (isSelectionMode)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppTheme.accentBlue
+                              : const Color(0xFF09090B).withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: Colors.white,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: isSelected
+                            ? const Icon(
+                                Icons.check,
+                                size: 15,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

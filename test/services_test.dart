@@ -146,6 +146,27 @@ void main() {
     expect(await photoService.getPhotos(), isEmpty);
   });
 
+  test('deletePhotos removes multiple stored files and DB records', () async {
+    final session =
+        await sessionService.startSession(activeCategoryId: 'cat_work');
+    final src1 = await createTempSourceImage('m1.jpg');
+    final src2 = await createTempSourceImage('m2.jpg');
+    final p1 = await photoService.captureAndSavePhoto(
+      tempImagePath: src1,
+      session: session,
+    );
+    final p2 = await photoService.captureAndSavePhoto(
+      tempImagePath: src2,
+      session: session,
+    );
+
+    await photoService.deletePhotos([p1, p2]);
+
+    expect(await storageService.exists(p1.imagePath), isFalse);
+    expect(await storageService.exists(p2.imagePath), isFalse);
+    expect(await photoService.getPhotos(), isEmpty);
+  });
+
   test('CategoryService creates custom category and rejects empty name',
       () async {
     final categoryService = CategoryService(

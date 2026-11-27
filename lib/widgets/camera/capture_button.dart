@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class CaptureButton extends StatefulWidget {
   const CaptureButton({
     super.key,
     required this.onPressed,
+    this.onLongPress,
     this.isCapturing = false,
     this.enabled = true,
   });
 
   final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
   final bool isCapturing;
   final bool enabled;
 
@@ -24,23 +27,42 @@ class _CaptureButtonState extends State<CaptureButton> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final canTap =
         widget.enabled && !widget.isCapturing && widget.onPressed != null;
+    final canLongPress = widget.onLongPress != null && !widget.isCapturing;
     final ringColor = isDark ? Colors.white : const Color(0xFF09090B);
     final innerColor = isDark ? Colors.white : const Color(0xFF09090B);
 
     return GestureDetector(
-      onTapDown: canTap ? (_) => setState(() => _isPressed = true) : null,
-      onTapUp: canTap ? (_) => setState(() => _isPressed = false) : null,
-      onTapCancel: canTap ? () => setState(() => _isPressed = false) : null,
-      onTap: canTap ? widget.onPressed : null,
+      onTapDown: (canTap || canLongPress)
+          ? (_) => setState(() => _isPressed = true)
+          : null,
+      onTapUp: (canTap || canLongPress)
+          ? (_) => setState(() => _isPressed = false)
+          : null,
+      onTapCancel: (canTap || canLongPress)
+          ? () => setState(() => _isPressed = false)
+          : null,
+      onTap: canTap
+          ? () {
+              HapticFeedback.lightImpact();
+              widget.onPressed!();
+            }
+          : null,
+      onLongPress: canLongPress
+          ? () {
+              setState(() => _isPressed = false);
+              HapticFeedback.mediumImpact();
+              widget.onLongPress!();
+            }
+          : null,
       child: AnimatedScale(
-        scale: _isPressed ? 0.92 : 1.0,
-        duration: const Duration(milliseconds: 90),
+        scale: _isPressed ? 0.90 : 1.0,
+        duration: const Duration(milliseconds: 100),
         curve: Curves.easeOut,
         child: Opacity(
-          opacity: canTap || widget.isCapturing ? 1.0 : 0.4,
+          opacity: canTap || widget.isCapturing ? 1.0 : 0.45,
           child: Container(
-            width: 76,
-            height: 76,
+            width: 74,
+            height: 74,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               shape: BoxShape.circle,

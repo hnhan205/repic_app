@@ -57,4 +57,11 @@ class PhotoService {
     await _storageService.deleteImage(photo.imagePath);
     await _photoRepository.deletePhoto(photo.id);
   }
+
+  Future<void> deletePhotos(List<Photo> photos) async {
+    for (final photo in photos) {
+      await _storageService.deleteImage(photo.imagePath);
+      await _photoRepository.deletePhoto(photo.id);
+    }
+  }
 }

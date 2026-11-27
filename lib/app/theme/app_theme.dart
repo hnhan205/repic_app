@@ -10,15 +10,25 @@ class AppTheme {
 
   static const List<int> categoryColorPalette = [
     0xFF2563EB, // Blue
-    0xFFD97706, // Amber
-    0xFF16A34A, // Green
-    0xFF9333EA, // Purple
-    0xFFDC2626, // Red
+    0xFF0284C7, // Sky
     0xFF0891B2, // Cyan
-    0xFFDB2777, // Pink
-    0xFF4F46E5, // Indigo
-    0xFFEA580C, // Orange
     0xFF0D9488, // Teal
+    0xFF16A34A, // Green
+    0xFF65A30D, // Lime
+    0xFFCA8A04, // Yellow
+    0xFFD97706, // Amber
+    0xFFEA580C, // Orange
+    0xFFDC2626, // Red
+    0xFFE11D48, // Rose
+    0xFFDB2777, // Pink
+    0xFFC026D3, // Fuchsia
+    0xFF9333EA, // Purple
+    0xFF7C3AED, // Violet
+    0xFF4F46E5, // Indigo
+    0xFF475569, // Slate
+    0xFF57534E, // Stone
+    0xFF92400E, // Brown
+    0xFF059669, // Emerald
   ];
 
   static ThemeData get lightTheme {

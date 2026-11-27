@@ -69,7 +69,8 @@ class RepicApp extends StatelessWidget {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeProvider.themeMode,
-            initialRoute: AppRoutes.camera,
+            themeAnimationDuration: const Duration(milliseconds: 240),
+            initialRoute: AppRoutes.home,
             onGenerateRoute: AppRoutes.onGenerateRoute,
           );
         },

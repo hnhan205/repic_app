@@ -85,4 +85,16 @@ class PhotoProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> deletePhotos(List<Photo> photosToDelete) async {
+    if (photosToDelete.isEmpty) return;
+    _error = null;
+    try {
+      await _photoService.deletePhotos(photosToDelete);
+      await loadPhotos();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
 }

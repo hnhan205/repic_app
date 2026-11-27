@@ -3,16 +3,23 @@ import 'package:repic_app/models/photo/photo.dart';
 import 'package:repic_app/screens/camera/camera_screen.dart';
 import 'package:repic_app/screens/gallery/gallery_screen.dart';
 import 'package:repic_app/screens/gallery/photo_detail_screen.dart';
+import 'package:repic_app/screens/home/home_pager_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
 
-  static const String camera = '/';
+  static const String home = '/';
+  static const String camera = '/camera';
   static const String gallery = '/gallery';
   static const String photoDetail = '/photo-detail';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
+      case home:
+        return MaterialPageRoute(
+          builder: (_) => const HomePagerScreen(),
+          settings: settings,
+        );
       case camera:
         return MaterialPageRoute(
           builder: (_) => const CameraScreen(),
@@ -41,7 +48,7 @@ class AppRoutes {
         );
       default:
         return MaterialPageRoute(
-          builder: (_) => const CameraScreen(),
+          builder: (_) => const HomePagerScreen(),
           settings: settings,
         );
     }
