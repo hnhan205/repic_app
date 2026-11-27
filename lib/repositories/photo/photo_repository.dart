@@ -76,7 +76,7 @@ class PhotoRepository {
     await db.update(
       'photos',
       {'category_id': categoryId},
-      where: 'session_id = ?',
+      where: 'session_id = ? AND category_id IS NULL',
       whereArgs: [sessionId],
     );
   }
