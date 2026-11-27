@@ -59,12 +59,16 @@ class _CameraScreenState extends State<CameraScreen> {
     if (!mounted) return;
 
     final activeSession = sessionProvider.currentSession;
-    if (activeSession != null && !_hasCheckedStartupRecovery) {
+    if (activeSession != null &&
+        sessionProvider.sessionPhotoCount > 0 &&
+        !_hasCheckedStartupRecovery) {
       _hasCheckedStartupRecovery = true;
       await _handleSessionRecovery(activeSession);
-    } else if (sessionProvider.currentSession == null) {
+    } else if (activeSession == null) {
       _hasCheckedStartupRecovery = true;
       await sessionProvider.startNewSession();
+    } else {
+      _hasCheckedStartupRecovery = true;
     }
 
     if (!mounted) return;
