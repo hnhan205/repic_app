@@ -31,6 +31,26 @@ class CategoryProvider extends ChangeNotifier {
     }
   }
 
+  Future<Category?> addCategory({
+    required String name,
+    required int colorValue,
+  }) async {
+    _error = null;
+    try {
+      final created = await _categoryService.createCategory(
+        name: name,
+        colorValue: colorValue,
+      );
+      _categories = await _categoryService.getCategories();
+      notifyListeners();
+      return created;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return null;
+    }
+  }
+
   Category? categoryById(String? id) {
     if (id == null) return null;
     for (final category in _categories) {

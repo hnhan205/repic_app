@@ -39,42 +39,50 @@ class SessionRecoveryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final modeLabel = session.isBatchMode
-        ? 'Chụp trước gán sau (Batch)'
-        : (category?.name ?? 'Danh mục đã chọn');
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final modeLabel =
+        session.isBatchMode ? 'Gán sau' : (category?.name ?? 'Đã chọn');
 
     return AlertDialog(
-      title: const Text('Phát hiện phiên chụp chưa kết thúc'),
+      title: const Text(
+        'Phiên chụp chưa kết thúc',
+        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Bạn đang có một phiên chụp dở dang với $photoCount ảnh.',
-          ),
-          const SizedBox(height: 10),
+          Text('Đang có phiên chụp dở dang với $photoCount ảnh.'),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(8),
+              color: isDark
+                  ? const Color(0xFF27272A)
+                  : const Color(0xFFF4F4F5),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF3F3F46)
+                    : const Color(0xFFE4E4E7),
+              ),
             ),
             child: Row(
               children: [
                 Icon(
                   session.isBatchMode
-                      ? Icons.auto_awesome_motion_outlined
+                      ? Icons.layers_outlined
                       : Icons.label_outline,
-                  size: 18,
+                  size: 16,
                   color: category != null
                       ? Color(category!.colorValue)
-                      : Colors.amber.shade800,
+                      : Colors.amber.shade700,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Chế độ: $modeLabel',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -93,12 +101,22 @@ class SessionRecoveryDialog extends StatelessWidget {
         OutlinedButton(
           onPressed: () =>
               Navigator.of(context).pop(SessionRecoveryAction.endSession),
-          child: const Text('Kết thúc & gán nhãn'),
+          style: OutlinedButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          child: const Text('Kết thúc & gán'),
         ),
         FilledButton(
           onPressed: () =>
               Navigator.of(context).pop(SessionRecoveryAction.continueSession),
-          child: const Text('Tiếp tục chụp'),
+          style: FilledButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          child: const Text('Tiếp tục'),
         ),
       ],
     );

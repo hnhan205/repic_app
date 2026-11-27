@@ -18,24 +18,26 @@ class CategoryDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFF18181B),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.25),
+          color: const Color(0xFF3F3F46),
+          width: 1,
         ),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String?>(
           value: selectedCategoryId,
           isExpanded: true,
-          dropdownColor: const Color(0xFF1E293B),
+          dropdownColor: const Color(0xFF18181B),
           iconEnabledColor: Colors.white,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
           onChanged: enabled ? onChanged : null,
           items: [
@@ -44,14 +46,14 @@ class CategoryDropdown extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.auto_awesome_motion_outlined,
-                    color: Colors.amberAccent,
-                    size: 18,
+                    Icons.layers_outlined,
+                    color: Color(0xFFFBBF24),
+                    size: 16,
                   ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Chụp trước gán sau (Batch)',
+                      'Gán sau',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -64,12 +66,11 @@ class CategoryDropdown extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 12,
-                      height: 12,
+                      width: 10,
+                      height: 10,
                       decoration: BoxDecoration(
                         color: Color(category.colorValue),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                     const SizedBox(width: 8),

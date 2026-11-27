@@ -29,33 +29,25 @@ class PhotoGridItem extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(6),
         child: CustomPaint(
           foregroundPainter: isUncategorized
               ? _DashedBorderPainter(
                   color: borderColor,
-                  strokeWidth: 2.2,
-                  radius: 16,
+                  strokeWidth: 2,
+                  radius: 6,
                 )
               : null,
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(6),
               border: isUncategorized
                   ? null
                   : Border.all(
                       color: borderColor,
-                      width: 3.5,
+                      width: 3,
                     ),
-              boxShadow: [
-                BoxShadow(
-                  color: (isUncategorized ? Colors.black : borderColor)
-                      .withValues(alpha: isUncategorized ? 0.06 : 0.22),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-              color: Colors.grey.shade200,
+              color: const Color(0xFF27272A),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -64,88 +56,57 @@ class PhotoGridItem extends StatelessWidget {
                 Hero(
                   tag: 'photo_${photo.id}',
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(isUncategorized ? 14 : 12),
+                    borderRadius: BorderRadius.circular(isUncategorized ? 4 : 3),
                     child: Image.file(
                       File(photo.imagePath),
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: const Color(0xFFE2E8F0),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.broken_image_outlined,
-                                color: Color(0xFF64748B),
-                                size: 28,
+                        return const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.broken_image_outlined,
+                              color: Color(0xFFA1A1AA),
+                              size: 24,
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Lỗi ảnh',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFFA1A1AA),
                               ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Lỗi ảnh',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF64748B),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         );
                       },
                     ),
                   ),
                 ),
                 Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 44,
-                  child: DecoratedBox(
+                  left: 6,
+                  bottom: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.55),
-                        ],
+                      color: category != null
+                          ? Color(category!.colorValue)
+                          : const Color(0xFF09090B).withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: Text(
+                      category?.name ?? 'Chưa gán',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                ),
-                Positioned(
-                  left: 7,
-                  bottom: 7,
-                  right: 7,
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: category != null
-                                ? Color(category!.colorValue)
-                                : Colors.black.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            category?.name ?? 'Chưa gán',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.1,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],

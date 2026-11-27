@@ -49,7 +49,7 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
       SnackBar(
         content: Text(
           photoProvider.error == null
-              ? 'Đã cập nhật danh mục'
+              ? 'Đã cập nhật nhãn'
               : 'Lỗi: ${photoProvider.error}',
         ),
       ),
@@ -62,7 +62,7 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Xóa ảnh?'),
         content: const Text(
-          'Ảnh này sẽ bị xóa vĩnh viễn khỏi thiết bị. Bạn có chắc chắn muốn tiếp tục?',
+          'Ảnh này sẽ bị xóa vĩnh viễn khỏi thiết bị.',
         ),
         actions: [
           TextButton(
@@ -103,11 +103,12 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
     final currentCategory = categoryProvider.categoryById(_currentCategoryId);
     final formattedDate =
         DateFormat('dd/MM/yyyy HH:mm').format(widget.photo.createdAt);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: const Color(0xFF09090B),
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: const Color(0xFF09090B),
         foregroundColor: Colors.white,
         title: const Text(
           'Chi tiết ảnh',
@@ -142,34 +143,40 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
                   child: Image.file(
                     File(widget.photo.imagePath),
                     fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.broken_image_outlined,
-                          color: Colors.white54,
-                          size: 64,
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          'Không thể hiển thị ảnh',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.broken_image_outlined,
+                            color: Colors.white54,
+                            size: 56,
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            'Không thể hiển thị ảnh',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
           ),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF18181B) : Colors.white,
+              border: Border(
+                top: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF27272A)
+                      : const Color(0xFFE4E4E7),
+                ),
+              ),
             ),
             child: SafeArea(
               top: false,
@@ -181,75 +188,60 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
                     children: [
                       const Icon(
                         Icons.access_time,
-                        size: 16,
-                        color: Colors.grey,
+                        size: 15,
+                        color: Color(0xFF71717A),
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Chụp lúc $formattedDate',
+                        formattedDate,
                         style: TextStyle(
-                          color: Colors.grey.shade700,
-                          fontSize: 13,
+                          color: isDark
+                              ? const Color(0xFFA1A1AA)
+                              : const Color(0xFF52525B),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const Spacer(),
-                      if (currentCategory != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Color(currentCategory.colorValue)
-                                .withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            currentCategory.name,
-                            style: TextStyle(
-                              color: Color(currentCategory.colorValue),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                        )
-                      else
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Chưa phân loại',
-                            style: TextStyle(
-                              color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: currentCategory != null
+                              ? Color(currentCategory.colorValue)
+                              : (isDark
+                                  ? const Color(0xFF27272A)
+                                  : const Color(0xFFE4E4E7)),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          currentCategory?.name ?? 'Chưa gán',
+                          style: TextStyle(
+                            color: currentCategory != null
+                                ? Colors.white
+                                : (isDark
+                                    ? Colors.white
+                                    : const Color(0xFF09090B)),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
                           ),
                         ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Danh mục',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('Chưa phân loại'),
+                        label: const Text('Chưa gán'),
                         selected: _currentCategoryId == null,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
                         onSelected: _isUpdating
                             ? null
                             : (_) => _updateCategory(null),
@@ -257,15 +249,18 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
                       ...categories.map(
                         (category) => ChoiceChip(
                           avatar: Container(
-                            width: 10,
-                            height: 10,
+                            width: 9,
+                            height: 9,
                             decoration: BoxDecoration(
                               color: Color(category.colorValue),
-                              shape: BoxShape.circle,
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
                           label: Text(category.name),
                           selected: _currentCategoryId == category.id,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
                           onSelected: _isUpdating
                               ? null
                               : (_) => _updateCategory(category.id),

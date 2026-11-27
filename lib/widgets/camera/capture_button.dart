@@ -30,51 +30,36 @@ class _CaptureButtonState extends State<CaptureButton> {
       onTapCancel: canTap ? () => setState(() => _isPressed = false) : null,
       onTap: canTap ? widget.onPressed : null,
       child: AnimatedScale(
-        scale: _isPressed ? 0.9 : 1.0,
-        duration: const Duration(milliseconds: 110),
+        scale: _isPressed ? 0.92 : 1.0,
+        duration: const Duration(milliseconds: 90),
         curve: Curves.easeOut,
         child: Opacity(
-          opacity: canTap || widget.isCapturing ? 1.0 : 0.45,
+          opacity: canTap || widget.isCapturing ? 1.0 : 0.4,
           child: Container(
-            width: 80,
-            height: 80,
-            padding: const EdgeInsets.all(5),
+            width: 76,
+            height: 76,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
                 color: Colors.white,
-                width: 4,
+                width: 3,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 16,
-                  spreadRadius: 2,
-                ),
-              ],
             ),
             child: Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.black12,
-                  width: 1,
-                ),
               ),
               child: widget.isCapturing
                   ? const Padding(
                       padding: EdgeInsets.all(18),
                       child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        color: Colors.black87,
+                        strokeWidth: 2.5,
+                        color: Color(0xFF09090B),
                       ),
                     )
-                  : const Icon(
-                      Icons.camera_alt_rounded,
-                      color: Color(0xFF0F172A),
-                      size: 28,
-                    ),
+                  : null,
             ),
           ),
         ),

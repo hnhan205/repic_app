@@ -6,6 +6,7 @@ import 'package:repic_app/database/app_database.dart';
 import 'package:repic_app/providers/category/category_provider.dart';
 import 'package:repic_app/providers/photo/photo_provider.dart';
 import 'package:repic_app/providers/session/session_provider.dart';
+import 'package:repic_app/providers/theme/theme_provider.dart';
 import 'package:repic_app/repositories/category/category_repository.dart';
 import 'package:repic_app/repositories/photo/photo_repository.dart';
 import 'package:repic_app/repositories/session/session_repository.dart';
@@ -47,6 +48,9 @@ class RepicApp extends StatelessWidget {
         Provider<CategoryService>.value(value: categoryService),
         Provider<SessionService>.value(value: sessionService),
         Provider<PhotoService>.value(value: photoService),
+        ChangeNotifierProvider<ThemeProvider>(
+          create: (_) => ThemeProvider(),
+        ),
         ChangeNotifierProvider<CategoryProvider>(
           create: (_) => CategoryProvider(categoryService),
         ),
@@ -57,12 +61,18 @@ class RepicApp extends StatelessWidget {
           create: (_) => PhotoProvider(photoService),
         ),
       ],
-      child: MaterialApp(
-        title: 'Repic',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        initialRoute: AppRoutes.gallery,
-        onGenerateRoute: AppRoutes.onGenerateRoute,
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            title: 'Repic',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
+            initialRoute: AppRoutes.camera,
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+          );
+        },
       ),
     );
   }

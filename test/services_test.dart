@@ -1,12 +1,16 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:repic_app/constants/app_constants.dart';
 import 'package:repic_app/database/app_database.dart';
 import 'package:repic_app/models/session/session.dart';
+import 'package:repic_app/providers/theme/theme_provider.dart';
+import 'package:repic_app/repositories/category/category_repository.dart';
 import 'package:repic_app/repositories/photo/photo_repository.dart';
 import 'package:repic_app/repositories/session/session_repository.dart';
+import 'package:repic_app/services/category/category_service.dart';
 import 'package:repic_app/services/photo/photo_service.dart';
 import 'package:repic_app/services/session/session_service.dart';
 import 'package:repic_app/services/storage/storage_service.dart';
@@ -140,5 +144,40 @@ void main() {
 
     expect(await storageService.exists(photo.imagePath), isFalse);
     expect(await photoService.getPhotos(), isEmpty);
+  });
+
+  test('CategoryService creates custom category and rejects empty name',
+      () async {
+    final categoryService = CategoryService(
+      CategoryRepository(AppDatabase.forTest(db)),
+    );
+    final created = await categoryService.createCategory(
+      name: '  Hóa đơn  ',
+      colorValue: 0xFFDC2626,
+    );
+    expect(created.name, 'Hóa đơn');
+    expect(created.colorValue, 0xFFDC2626);
+    expect(created.isDefault, isFalse);
+
+    final all = await categoryService.getCategories();
+    expect(all.any((c) => c.id == created.id), isTrue);
+
+    expect(
+      () => categoryService.createCategory(name: '   ', colorValue: 0xFFDC2626),
+      throwsArgumentError,
+    );
+  });
+
+  test('ThemeProvider toggles between light and dark mode', () {
+    final themeProvider = ThemeProvider();
+    expect(themeProvider.themeMode, ThemeMode.light);
+    expect(themeProvider.isDarkMode, isFalse);
+
+    themeProvider.toggleTheme();
+    expect(themeProvider.themeMode, ThemeMode.dark);
+    expect(themeProvider.isDarkMode, isTrue);
+
+    themeProvider.toggleTheme();
+    expect(themeProvider.themeMode, ThemeMode.light);
   });
 }

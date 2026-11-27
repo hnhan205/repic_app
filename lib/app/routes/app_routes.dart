@@ -7,20 +7,20 @@ import 'package:repic_app/screens/gallery/photo_detail_screen.dart';
 class AppRoutes {
   AppRoutes._();
 
-  static const String gallery = '/';
-  static const String camera = '/camera';
+  static const String camera = '/';
+  static const String gallery = '/gallery';
   static const String photoDetail = '/photo-detail';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
-      case gallery:
-        return MaterialPageRoute(
-          builder: (_) => const GalleryScreen(),
-          settings: settings,
-        );
       case camera:
         return MaterialPageRoute(
           builder: (_) => const CameraScreen(),
+          settings: settings,
+        );
+      case gallery:
+        return MaterialPageRoute(
+          builder: (_) => const GalleryScreen(),
           settings: settings,
         );
       case photoDetail:
@@ -41,7 +41,7 @@ class AppRoutes {
         );
       default:
         return MaterialPageRoute(
-          builder: (_) => const GalleryScreen(),
+          builder: (_) => const CameraScreen(),
           settings: settings,
         );
     }

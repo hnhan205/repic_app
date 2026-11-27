@@ -18,56 +18,54 @@ class SessionBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final isBatch = session.isBatchMode;
     final accentColor = isBatch || category == null
-        ? Colors.amber
+        ? const Color(0xFFFBBF24)
         : Color(category!.colorValue);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFF18181B),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.8),
-          width: 1.5,
+          color: accentColor,
+          width: 1.2,
         ),
       ),
       child: Row(
         children: [
           Container(
-            width: 10,
-            height: 10,
+            width: 8,
+            height: 8,
             decoration: BoxDecoration(
               color: accentColor,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              isBatch
-                  ? 'Chế độ: Chụp trước gán sau (Batch)'
-                  : 'Chế độ: ${category?.name ?? 'Đã chọn'}',
+              isBatch ? 'Gán sau' : (category?.name ?? 'Đã chọn'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
+              color: const Color(0xFF27272A),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
               '$photoCount ảnh',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -1,12 +1,17 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:repic_app/app/routes/app_routes.dart';
+import 'package:repic_app/models/session/session.dart';
 import 'package:repic_app/providers/category/category_provider.dart';
 import 'package:repic_app/providers/photo/photo_provider.dart';
 import 'package:repic_app/providers/session/session_provider.dart';
+import 'package:repic_app/providers/theme/theme_provider.dart';
 import 'package:repic_app/screens/session/batch_assign_sheet.dart';
+import 'package:repic_app/screens/session/session_recovery_dialog.dart';
 import 'package:repic_app/services/camera/camera_service.dart';
 import 'package:repic_app/widgets/camera/capture_button.dart';
+import 'package:repic_app/widgets/category/add_category_dialog.dart';
 import 'package:repic_app/widgets/category/category_dropdown.dart';
 import 'package:repic_app/widgets/session/session_banner.dart';
 
@@ -23,22 +28,118 @@ class _CameraScreenState extends State<CameraScreen> {
   bool _isInitializingCamera = true;
   bool _isCapturing = false;
   bool _isEnding = false;
+  bool _hasCheckedStartupRecovery = false;
   String? _cameraError;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initSessionAndCamera();
+      _initializeStartup();
     });
   }
 
-  Future<void> _initSessionAndCamera() async {
+  Future<void> _initializeStartup() async {
+    final categoryProvider = context.read<CategoryProvider>();
     final sessionProvider = context.read<SessionProvider>();
-    if (sessionProvider.currentSession == null) {
+
+    await Future.wait([
+      categoryProvider.loadCategories(),
+      sessionProvider.checkActiveSession(),
+    ]);
+
+    if (!mounted) return;
+
+    final activeSession = sessionProvider.currentSession;
+    if (activeSession != null && !_hasCheckedStartupRecovery) {
+      _hasCheckedStartupRecovery = true;
+      await _handleSessionRecovery(activeSession);
+    } else if (sessionProvider.currentSession == null) {
+      _hasCheckedStartupRecovery = true;
       await sessionProvider.startNewSession();
     }
+
+    if (!mounted) return;
     await _initCamera();
+  }
+
+  Future<void> _handleSessionRecovery(Session activeSession) async {
+    final categoryProvider = context.read<CategoryProvider>();
+    final sessionProvider = context.read<SessionProvider>();
+    final photoProvider = context.read<PhotoProvider>();
+
+    final action = await SessionRecoveryDialog.show(
+      context,
+      session: activeSession,
+      photoCount: sessionProvider.sessionPhotoCount,
+      category: categoryProvider.categoryById(activeSession.activeCategoryId),
+    );
+
+    if (!mounted || action == null) return;
+
+    switch (action) {
+      case SessionRecoveryAction.continueSession:
+        break;
+      case SessionRecoveryAction.endSession:
+        String? batchCategoryId;
+        if (activeSession.isBatchMode &&
+            sessionProvider.sessionPhotoCount > 0) {
+          final result = await BatchAssignSheet.show(
+            context,
+            photoCount: sessionProvider.sessionPhotoCount,
+          );
+          if (result == null || !result.confirmed) {
+            if (mounted) {
+              await _handleSessionRecovery(activeSession);
+            }
+            return;
+          }
+          batchCategoryId = result.categoryId;
+        }
+        await sessionProvider.endCurrentSession(
+          batchCategoryId: batchCategoryId,
+        );
+        await photoProvider.loadPhotos();
+        await sessionProvider.startNewSession();
+        break;
+      case SessionRecoveryAction.discardSession:
+        final confirmed = await _confirmDiscardSession(
+          sessionProvider.sessionPhotoCount,
+        );
+        if (confirmed == true) {
+          await sessionProvider.discardCurrentSession();
+          await photoProvider.loadPhotos();
+          await sessionProvider.startNewSession();
+        } else if (mounted) {
+          await _handleSessionRecovery(activeSession);
+        }
+        break;
+    }
+  }
+
+  Future<bool?> _confirmDiscardSession(int photoCount) {
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hủy phiên chụp?'),
+        content: Text(
+          photoCount > 0
+              ? 'Toàn bộ $photoCount ảnh trong phiên này sẽ bị xóa.'
+              : 'Phiên chụp hiện tại sẽ bị hủy bỏ.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Quay lại'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Hủy phiên'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _initCamera() async {
@@ -61,7 +162,8 @@ class _CameraScreenState extends State<CameraScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _cameraError = 'Không thể khởi tạo camera. Vui lòng kiểm tra quyền truy cập.';
+        _cameraError =
+            'Không thể khởi tạo camera. Vui lòng kiểm tra quyền truy cập.';
       });
     } finally {
       if (mounted) {
@@ -109,101 +211,102 @@ class _CameraScreenState extends State<CameraScreen> {
     }
   }
 
-  Future<void> _endSession() async {
-    if (_isEnding) return;
+  Future<bool> _finishCurrentSession() async {
+    if (_isEnding) return false;
     final sessionProvider = context.read<SessionProvider>();
     final photoProvider = context.read<PhotoProvider>();
     final session = sessionProvider.currentSession;
 
-    if (session == null) {
-      Navigator.of(context).pop();
-      return;
+    if (session == null) return true;
+
+    if (sessionProvider.sessionPhotoCount == 0) {
+      setState(() => _isEnding = true);
+      await sessionProvider.discardCurrentSession();
+      if (mounted) setState(() => _isEnding = false);
+      return true;
     }
 
     String? batchCategoryId;
-    if (session.isBatchMode && sessionProvider.sessionPhotoCount > 0) {
+    if (session.isBatchMode) {
       final result = await BatchAssignSheet.show(
         context,
         photoCount: sessionProvider.sessionPhotoCount,
       );
       if (result == null || !result.confirmed) {
-        return;
+        return false;
       }
       batchCategoryId = result.categoryId;
     }
 
-    if (!mounted) return;
+    if (!mounted) return false;
     setState(() => _isEnding = true);
     await sessionProvider.endCurrentSession(batchCategoryId: batchCategoryId);
     await photoProvider.loadPhotos();
-
-    if (!mounted) return;
-    setState(() => _isEnding = false);
-    Navigator.of(context).pop();
+    if (mounted) setState(() => _isEnding = false);
+    return true;
   }
 
-  Future<void> _handleBack() async {
-    if (_isEnding) return;
-    final sessionProvider = context.read<SessionProvider>();
-    final session = sessionProvider.currentSession;
+  Future<void> _endAndStartFresh() async {
+    final completed = await _finishCurrentSession();
+    if (!completed || !mounted) return;
 
-    if (session == null) {
-      Navigator.of(context).pop();
-      return;
-    }
-
-    if (sessionProvider.sessionPhotoCount > 0) {
-      await _endSession();
-      return;
-    }
-
-    setState(() => _isEnding = true);
-    await sessionProvider.discardCurrentSession();
+    await context.read<SessionProvider>().startNewSession();
     if (!mounted) return;
-    setState(() => _isEnding = false);
-    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã lưu phiên chụp')),
+    );
+  }
+
+  Future<void> _openGallery() async {
+    final completed = await _finishCurrentSession();
+    if (!completed || !mounted) return;
+
+    await Navigator.of(context).pushNamed(AppRoutes.gallery);
+    if (!mounted) return;
+
+    final sessionProvider = context.read<SessionProvider>();
+    if (sessionProvider.currentSession == null) {
+      await sessionProvider.startNewSession();
+    }
+  }
+
+  Future<void> _addNewCategory() async {
+    final created = await AddCategoryDialog.show(context);
+    if (created != null && mounted) {
+      await context.read<SessionProvider>().setActiveCategory(created.id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final categoryProvider = context.watch<CategoryProvider>();
     final sessionProvider = context.watch<SessionProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
     final session = sessionProvider.currentSession;
     final activeCategory = session != null
         ? categoryProvider.categoryById(session.activeCategoryId)
         : null;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          _handleBack();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: _buildCameraPreview(),
-              ),
-              Positioned(
-                top: 12,
-                left: 12,
-                right: 12,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: _isEnding ? null : _handleBack,
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.black54,
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: const Icon(Icons.arrow_back),
-                        tooltip: 'Quay lại thư viện',
+    return Scaffold(
+      backgroundColor: const Color(0xFF09090B),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: _buildCameraPreview(),
+            ),
+            Positioned(
+              top: 12,
+              left: 12,
+              right: 12,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      _HeaderActionButton(
+                        icon: Icons.photo_library_outlined,
+                        tooltip: 'Thư viện ảnh',
+                        onPressed: _isEnding ? null : _openGallery,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -216,32 +319,53 @@ class _CameraScreenState extends State<CameraScreen> {
                           },
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: _isEnding ? null : _endSession,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black87,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
+                      const SizedBox(width: 6),
+                      _HeaderActionButton(
+                        icon: Icons.add,
+                        tooltip: 'Tạo nhãn mới',
+                        onPressed: _isEnding ? null : _addNewCategory,
+                      ),
+                      const SizedBox(width: 6),
+                      _HeaderActionButton(
+                        icon: themeProvider.isDarkMode
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        tooltip: themeProvider.isDarkMode
+                            ? 'Chế độ sáng'
+                            : 'Chế độ tối',
+                        onPressed: themeProvider.toggleTheme,
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        height: 40,
+                        child: FilledButton(
+                          onPressed: _isEnding ? null : _endAndStartFresh,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF09090B),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
                           ),
+                          child: _isEnding
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Xong',
+                                  style: TextStyle(fontWeight: FontWeight.w800),
+                                ),
                         ),
-                        child: _isEnding
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Text(
-                                'Kết thúc',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
                       ),
                     ],
                   ),
                   if (session != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     SessionBanner(
                       session: session,
                       category: activeCategory,
@@ -267,7 +391,6 @@ class _CameraScreenState extends State<CameraScreen> {
             ),
           ],
         ),
-      ),
       ),
     );
   }
@@ -295,42 +418,75 @@ class _CameraScreenState extends State<CameraScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.no_photography_outlined,
-                color: Colors.white54,
-                size: 64,
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Không thể truy cập camera',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 360),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: const Color(0xFF18181B),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFF27272A)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.no_photography_outlined,
+                  color: Color(0xFFA1A1AA),
+                  size: 48,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _cameraError ??
-                    'Thiết bị không có camera hoặc chưa được cấp quyền.',
-                style: const TextStyle(color: Colors.white70),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: _initCamera,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white54),
+                const SizedBox(height: 14),
+                const Text(
+                  'Không thể truy cập camera',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Thử lại'),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  _cameraError ??
+                      'Thiết bị không có camera hoặc chưa được cấp quyền.',
+                  style: const TextStyle(
+                    color: Color(0xFFA1A1AA),
+                    fontSize: 13,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _initCamera,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFF3F3F46)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Thử lại'),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton.icon(
+                      onPressed: _openGallery,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF09090B),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      icon: const Icon(Icons.photo_library_outlined, size: 18),
+                      label: const Text('Xem thư viện'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -338,6 +494,39 @@ class _CameraScreenState extends State<CameraScreen> {
 
     return Center(
       child: CameraPreview(_cameraService.controller!),
+    );
+  }
+}
+
+class _HeaderActionButton extends StatelessWidget {
+  const _HeaderActionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        style: IconButton.styleFrom(
+          backgroundColor: const Color(0xFF18181B),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+            side: const BorderSide(color: Color(0xFF3F3F46)),
+          ),
+        ),
+        icon: Icon(icon, size: 20),
+      ),
     );
   }
 }
