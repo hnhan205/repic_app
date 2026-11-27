@@ -14,7 +14,6 @@ import 'package:repic_app/screens/session/session_recovery_dialog.dart';
 import 'package:repic_app/services/camera/camera_service.dart';
 import 'package:repic_app/widgets/camera/capture_button.dart';
 import 'package:repic_app/widgets/category/add_category_dialog.dart';
-import 'package:repic_app/widgets/category/category_dropdown.dart';
 
 class CameraScreen extends StatefulWidget {
   const CameraScreen({
@@ -352,17 +351,18 @@ class _CameraScreenState extends State<CameraScreen> {
         : null;
     final photoCount = sessionProvider.sessionPhotoCount;
 
-    final barBg = isDark ? const Color(0xFF18181B) : Colors.white;
+    final barBg = isDark ? const Color(0xFF121215) : const Color(0xFFF1F5F9);
     final borderColor =
-        isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7);
+        isDark ? const Color(0xFF27272A) : const Color(0xFFCBD5E1);
     final scaffoldBg =
-        isDark ? const Color(0xFF09090B) : const Color(0xFFF4F4F5);
+        isDark ? const Color(0xFF09090B) : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
 
     return Scaffold(
       backgroundColor: scaffoldBg,
       body: Column(
         children: [
-          // 1. TOP BAR
+          // 1. TOP BAR (Tối giản: Logo + tạo nhãn + sáng/tối)
           Container(
             decoration: BoxDecoration(
               color: barBg,
@@ -371,33 +371,51 @@ class _CameraScreenState extends State<CameraScreen> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
                 child: Row(
                   children: [
-                    _HeaderActionButton(
-                      icon: Icons.photo_library_outlined,
-                      tooltip: 'Thư viện ảnh',
-                      onPressed: _isEnding ? null : _openGallery,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: CategoryDropdown(
-                        categories: categoryProvider.categories,
-                        selectedCategoryId: session?.activeCategoryId,
-                        enabled: session != null && !_isEnding,
-                        onChanged: (newCategoryId) {
-                          sessionProvider.setActiveCategory(newCategoryId);
-                        },
+                    Text(
+                      'REPIC',
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    _HeaderActionButton(
+                    if (activeCategory != null) ...[
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Color(activeCategory.colorValue)
+                              .withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: Color(activeCategory.colorValue),
+                          ),
+                        ),
+                        child: Text(
+                          activeCategory.name,
+                          style: TextStyle(
+                            color: Color(activeCategory.colorValue),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const Spacer(),
+                    _BarActionButton(
                       icon: Icons.add,
                       tooltip: 'Tạo nhãn mới',
                       onPressed: _isEnding ? null : _addNewCategory,
                     ),
-                    const SizedBox(width: 6),
-                    _HeaderActionButton(
+                    const SizedBox(width: 8),
+                    _BarActionButton(
                       icon: themeProvider.isDarkMode
                           ? Icons.light_mode_outlined
                           : Icons.dark_mode_outlined,
@@ -412,97 +430,77 @@ class _CameraScreenState extends State<CameraScreen> {
             ),
           ),
 
-          // 2. CAMERA PREVIEW AREA (Isolated middle zone, never overlapped)
+          // 2. FULL-BLEED CAMERA BODY (lấp đầy 100% giữa 2 thanh bar)
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: GestureDetector(
-                onTap: _showQuickTagPicker
-                    ? () => setState(() => _showQuickTagPicker = false)
-                    : null,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF18181B)
-                        : const Color(0xFFE4E4E7),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: borderColor, width: 1.2),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _buildCameraPreview(isDark),
+            child: GestureDetector(
+              onTap: _showQuickTagPicker
+                  ? () => setState(() => _showQuickTagPicker = false)
+                  : null,
+              child: Container(
+                color: isDark
+                    ? const Color(0xFF09090B)
+                    : const Color(0xFF0F172A),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _buildCameraPreview(isDark),
 
-                      // Shutter flash effect
-                      IgnorePointer(
-                        child: AnimatedOpacity(
-                          opacity: _showShutterFlash ? 0.8 : 0.0,
-                          duration: const Duration(milliseconds: 110),
-                          child: Container(color: Colors.white),
-                        ),
+                    // Shutter flash effect
+                    IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: _showShutterFlash ? 0.8 : 0.0,
+                        duration: const Duration(milliseconds: 110),
+                        child: Container(color: Colors.white),
                       ),
+                    ),
 
-                      // Minimalist corner counter badge
-                      Positioned(
-                        top: 10,
-                        right: 10,
-                        child: _CornerPhotoCounter(
-                          photoCount: photoCount,
-                          category: activeCategory,
-                          isBatchMode: session?.isBatchMode ?? true,
-                          isDark: isDark,
-                        ),
+                    // Long-press quick category picker overlay
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 12,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.15),
+                                end: Offset.zero,
+                              ).animate(animation),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: _showQuickTagPicker
+                            ? _QuickTagPicker(
+                                key: const ValueKey('quick_picker'),
+                                categories: categoryProvider.categories,
+                                activeCategoryId: session?.activeCategoryId,
+                                isBatchWithPhotos:
+                                    (session?.isBatchMode ?? false) &&
+                                        photoCount > 0,
+                                photoCount: photoCount,
+                                isDark: isDark,
+                                onSelectCategory: _quickAssignAndFinish,
+                                onAddNew: _addNewCategory,
+                                onClose: () => setState(
+                                  () => _showQuickTagPicker = false,
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
-
-                      // Long-press quick category picker overlay
-                      Positioned(
-                        left: 10,
-                        right: 10,
-                        bottom: 10,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          transitionBuilder: (child, animation) {
-                            return FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.15),
-                                  end: Offset.zero,
-                                ).animate(animation),
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: _showQuickTagPicker
-                              ? _QuickTagPicker(
-                                  key: const ValueKey('quick_picker'),
-                                  categories: categoryProvider.categories,
-                                  activeCategoryId: session?.activeCategoryId,
-                                  isBatchWithPhotos:
-                                      (session?.isBatchMode ?? false) &&
-                                          photoCount > 0,
-                                  photoCount: photoCount,
-                                  isDark: isDark,
-                                  onSelectCategory: _quickAssignAndFinish,
-                                  onAddNew: _addNewCategory,
-                                  onClose: () => setState(
-                                    () => _showQuickTagPicker = false,
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
 
-          // 3. BOTTOM BAR
+          // 3. BOTTOM BAR (Thư viện bên trái - Nút chụp ở giữa - Xong bên phải)
           Container(
             decoration: BoxDecoration(
               color: barBg,
@@ -511,7 +509,7 @@ class _CameraScreenState extends State<CameraScreen> {
             child: SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -520,6 +518,15 @@ class _CameraScreenState extends State<CameraScreen> {
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
+                          Positioned(
+                            left: 0,
+                            child: _BarActionButton(
+                              icon: Icons.photo_library_outlined,
+                              tooltip: 'Xem thư viện',
+                              size: 46,
+                              onPressed: _isEnding ? null : _openGallery,
+                            ),
+                          ),
                           Center(
                             child: CaptureButton(
                               onPressed: _capturePhoto,
@@ -531,7 +538,7 @@ class _CameraScreenState extends State<CameraScreen> {
                             ),
                           ),
                           Positioned(
-                            right: 4,
+                            right: 0,
                             child: AnimatedScale(
                               scale: photoCount > 0 ? 1.0 : 0.92,
                               duration: const Duration(milliseconds: 160),
@@ -539,7 +546,7 @@ class _CameraScreenState extends State<CameraScreen> {
                                 opacity: photoCount > 0 ? 1.0 : 0.45,
                                 duration: const Duration(milliseconds: 160),
                                 child: SizedBox(
-                                  height: 42,
+                                  height: 44,
                                   child: FilledButton(
                                     onPressed: _isEnding || photoCount == 0
                                         ? null
@@ -547,7 +554,7 @@ class _CameraScreenState extends State<CameraScreen> {
                                     style: FilledButton.styleFrom(
                                       backgroundColor: isDark
                                           ? Colors.white
-                                          : const Color(0xFF09090B),
+                                          : const Color(0xFF0F172A),
                                       foregroundColor: isDark
                                           ? const Color(0xFF09090B)
                                           : Colors.white,
@@ -589,7 +596,7 @@ class _CameraScreenState extends State<CameraScreen> {
                         fontWeight: FontWeight.w500,
                         color: isDark
                             ? const Color(0xFF71717A)
-                            : const Color(0xFF71717A),
+                            : const Color(0xFF64748B),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -605,28 +612,25 @@ class _CameraScreenState extends State<CameraScreen> {
 
   Widget _buildCameraPreview(bool isDark) {
     if (_isInitializingCamera) {
-      return Center(
+      return const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(
-              color: isDark ? Colors.white : const Color(0xFF09090B),
-            ),
-            const SizedBox(height: 12),
+            CircularProgressIndicator(color: Colors.white),
+            SizedBox(height: 12),
             Text(
               'Đang mở camera...',
-              style: TextStyle(
-                color: isDark ? Colors.white70 : const Color(0xFF52525B),
-              ),
+              style: TextStyle(color: Colors.white70),
             ),
           ],
         ),
       );
     }
 
+    final controller = _cameraService.controller;
     if (_cameraError != null ||
         !_cameraService.isInitialized ||
-        _cameraService.controller == null) {
+        controller == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -634,12 +638,12 @@ class _CameraScreenState extends State<CameraScreen> {
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF09090B) : Colors.white,
+              color: isDark ? const Color(0xFF18181B) : Colors.white,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: isDark
                     ? const Color(0xFF27272A)
-                    : const Color(0xFFE4E4E7),
+                    : const Color(0xFFCBD5E1),
               ),
             ),
             child: Column(
@@ -649,14 +653,14 @@ class _CameraScreenState extends State<CameraScreen> {
                   Icons.no_photography_outlined,
                   color: isDark
                       ? const Color(0xFFA1A1AA)
-                      : const Color(0xFF71717A),
+                      : const Color(0xFF64748B),
                   size: 40,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Không thể truy cập camera',
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF09090B),
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -669,7 +673,7 @@ class _CameraScreenState extends State<CameraScreen> {
                   style: TextStyle(
                     color: isDark
                         ? const Color(0xFFA1A1AA)
-                        : const Color(0xFF52525B),
+                        : const Color(0xFF475569),
                     fontSize: 12.5,
                   ),
                   textAlign: TextAlign.center,
@@ -679,11 +683,11 @@ class _CameraScreenState extends State<CameraScreen> {
                   onPressed: _initCamera,
                   style: OutlinedButton.styleFrom(
                     foregroundColor:
-                        isDark ? Colors.white : const Color(0xFF09090B),
+                        isDark ? Colors.white : const Color(0xFF0F172A),
                     side: BorderSide(
                       color: isDark
                           ? const Color(0xFF3F3F46)
-                          : const Color(0xFFD4D4D8),
+                          : const Color(0xFFCBD5E1),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
@@ -699,71 +703,25 @@ class _CameraScreenState extends State<CameraScreen> {
       );
     }
 
-    return Center(
-      child: CameraPreview(_cameraService.controller!),
-    );
-  }
-}
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final previewAspect = controller.value.aspectRatio;
+        final isPortrait = constraints.maxHeight >= constraints.maxWidth;
+        final aspect = isPortrait ? (1 / previewAspect) : previewAspect;
 
-class _CornerPhotoCounter extends StatelessWidget {
-  const _CornerPhotoCounter({
-    required this.photoCount,
-    required this.category,
-    required this.isBatchMode,
-    required this.isDark,
-  });
-
-  final int photoCount;
-  final Category? category;
-  final bool isBatchMode;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final dotColor = isBatchMode || category == null
-        ? Colors.amber.shade500
-        : Color(category!.colorValue);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0xFF09090B).withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: dotColor.withValues(alpha: 0.85),
-          width: 1.2,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: dotColor,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 7),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            transitionBuilder: (child, animation) => ScaleTransition(
-              scale: animation,
-              child: child,
-            ),
-            child: Text(
-              '$photoCount',
-              key: ValueKey<int>(photoCount),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
+        return SizedBox.expand(
+          child: ClipRect(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: constraints.maxWidth,
+                height: constraints.maxWidth / aspect,
+                child: CameraPreview(controller),
               ),
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -794,8 +752,8 @@ class _QuickTagPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = isDark ? const Color(0xFF18181B) : Colors.white;
     final border =
-        isDark ? const Color(0xFF3F3F46) : const Color(0xFFD4D4D8);
-    final textPrimary = isDark ? Colors.white : const Color(0xFF09090B);
+        isDark ? const Color(0xFF3F3F46) : const Color(0xFFCBD5E1);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -821,7 +779,7 @@ class _QuickTagPicker extends StatelessWidget {
                     letterSpacing: 0.6,
                     color: isDark
                         ? const Color(0xFFA1A1AA)
-                        : const Color(0xFF52525B),
+                        : const Color(0xFF475569),
                   ),
                 ),
               ),
@@ -900,7 +858,7 @@ class _QuickChip extends StatelessWidget {
                 ? color
                 : (isDark
                     ? const Color(0xFF09090B)
-                    : const Color(0xFFF4F4F5)),
+                    : const Color(0xFFF1F5F9)),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: selected
@@ -909,7 +867,7 @@ class _QuickChip extends StatelessWidget {
                       ? color.withValues(alpha: 0.5)
                       : (isDark
                           ? const Color(0xFF27272A)
-                          : const Color(0xFFE4E4E7))),
+                          : const Color(0xFFCBD5E1))),
             ),
           ),
           child: Row(
@@ -933,7 +891,7 @@ class _QuickChip extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: selected
                       ? Colors.white
-                      : (isDark ? Colors.white : const Color(0xFF09090B)),
+                      : (isDark ? Colors.white : const Color(0xFF0F172A)),
                 ),
               ),
             ],
@@ -944,35 +902,37 @@ class _QuickChip extends StatelessWidget {
   }
 }
 
-class _HeaderActionButton extends StatelessWidget {
-  const _HeaderActionButton({
+class _BarActionButton extends StatelessWidget {
+  const _BarActionButton({
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.size = 40,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
-      width: 40,
-      height: 40,
+      width: size,
+      height: size,
       child: IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
         style: IconButton.styleFrom(
-          backgroundColor: isDark ? const Color(0xFF09090B) : const Color(0xFFF4F4F5),
-          foregroundColor: isDark ? Colors.white : const Color(0xFF09090B),
+          backgroundColor: isDark ? const Color(0xFF1E1E22) : Colors.white,
+          foregroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             side: BorderSide(
               color: isDark
-                  ? const Color(0xFF27272A)
-                  : const Color(0xFFE4E4E7),
+                  ? const Color(0xFF3F3F46)
+                  : const Color(0xFFCBD5E1),
             ),
           ),
         ),
