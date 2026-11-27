@@ -4,7 +4,8 @@ class AppTheme {
   AppTheme._();
 
   static const Color primaryColor = Color(0xFF2563EB);
-  static const Color surfaceColor = Color(0xFFF8FAFC);
+  static const Color secondaryColor = Color(0xFF0F172A);
+  static const Color surfaceColor = Color(0xFFF1F5F9);
   static const Color cardColor = Colors.white;
   static const Color uncategorizedBorderColor = Color(0xFF94A3B8);
 
@@ -19,32 +20,38 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: surfaceColor,
-      appBarTheme: AppBarTheme(
+      appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
-        foregroundColor: colorScheme.onSurface,
+        foregroundColor: secondaryColor,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0.5,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: colorScheme.onSurface,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
+          color: secondaryColor,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
+        elevation: 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
       ),
-      chipTheme: ChipThemeData(
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
         ),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     );
   }

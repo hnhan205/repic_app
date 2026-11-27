@@ -137,9 +137,11 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
               minScale: 0.8,
               maxScale: 4.0,
               child: Center(
-                child: Image.file(
-                  File(widget.photo.imagePath),
-                  fit: BoxFit.contain,
+                child: Hero(
+                  tag: 'photo_${widget.photo.id}',
+                  child: Image.file(
+                    File(widget.photo.imagePath),
+                    fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
                     return const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -157,6 +159,7 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
                       ],
                     );
                   },
+                ),
                 ),
               ),
             ),

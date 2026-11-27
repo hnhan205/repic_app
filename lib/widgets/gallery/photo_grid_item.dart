@@ -25,87 +25,131 @@ class PhotoGridItem extends StatelessWidget {
         : AppTheme.uncategorizedBorderColor;
     final isUncategorized = category == null;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: CustomPaint(
-        foregroundPainter: isUncategorized
-            ? _DashedBorderPainter(
-                color: borderColor,
-                strokeWidth: 2.5,
-                radius: 12,
-              )
-            : null,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: isUncategorized
-                ? null
-                : Border.all(
-                    color: borderColor,
-                    width: 3.5,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: CustomPaint(
+          foregroundPainter: isUncategorized
+              ? _DashedBorderPainter(
+                  color: borderColor,
+                  strokeWidth: 2.2,
+                  radius: 16,
+                )
+              : null,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: isUncategorized
+                  ? null
+                  : Border.all(
+                      color: borderColor,
+                      width: 3.5,
+                    ),
+              boxShadow: [
+                BoxShadow(
+                  color: (isUncategorized ? Colors.black : borderColor)
+                      .withValues(alpha: isUncategorized ? 0.06 : 0.22),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+              color: Colors.grey.shade200,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Hero(
+                  tag: 'photo_${photo.id}',
+                  child: ClipRRect(
+                    borderRadius:
+                        BorderRadius.circular(isUncategorized ? 14 : 12),
+                    child: Image.file(
+                      File(photo.imagePath),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: const Color(0xFFE2E8F0),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.broken_image_outlined,
+                                color: Color(0xFF64748B),
+                                size: 28,
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Lỗi ảnh',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
-            color: Colors.grey.shade200,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(isUncategorized ? 10 : 8),
-                child: Image.file(
-                  File(photo.imagePath),
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: Colors.grey.shade200,
-                      child: const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.broken_image_outlined,
-                            color: Colors.grey,
-                            size: 28,
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Lỗi ảnh',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey,
-                            ),
-                          ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 44,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.55),
                         ],
                       ),
-                    );
-                  },
-                ),
-              ),
-              if (category != null)
-                Positioned(
-                  left: 6,
-                  bottom: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Color(category!.colorValue).withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      category!.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
                     ),
                   ),
                 ),
-            ],
+                Positioned(
+                  left: 7,
+                  bottom: 7,
+                  right: 7,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: category != null
+                                ? Color(category!.colorValue)
+                                : Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            category?.name ?? 'Chưa gán',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -134,18 +178,20 @@ class _DashedBorderPainter extends CustomPainter {
     final rrect = RRect.fromRectAndRadius(
       Offset.zero & size,
       Radius.circular(radius),
-    ).deflate(strokeWidth / 2);
-
+    );
     final path = Path()..addRRect(rrect);
-    const dashLength = 6.0;
-    const gapLength = 4.0;
 
+    const dashWidth = 6.0;
+    const dashSpace = 4.0;
     for (final PathMetric metric in path.computeMetrics()) {
-      double distance = 0;
+      double distance = 0.0;
       while (distance < metric.length) {
-        final next = (distance + dashLength).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance += dashLength + gapLength;
+        final next = distance + dashWidth;
+        canvas.drawPath(
+          metric.extractPath(distance, next.clamp(0.0, metric.length)),
+          paint,
+        );
+        distance = next + dashSpace;
       }
     }
   }
