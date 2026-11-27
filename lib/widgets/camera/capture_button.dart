@@ -21,8 +21,11 @@ class _CaptureButtonState extends State<CaptureButton> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final canTap =
         widget.enabled && !widget.isCapturing && widget.onPressed != null;
+    final ringColor = isDark ? Colors.white : const Color(0xFF09090B);
+    final innerColor = isDark ? Colors.white : const Color(0xFF09090B);
 
     return GestureDetector(
       onTapDown: canTap ? (_) => setState(() => _isPressed = true) : null,
@@ -42,21 +45,21 @@ class _CaptureButtonState extends State<CaptureButton> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.white,
+                color: ringColor,
                 width: 3,
               ),
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: innerColor,
                 shape: BoxShape.circle,
               ),
               child: widget.isCapturing
-                  ? const Padding(
-                      padding: EdgeInsets.all(18),
+                  ? Padding(
+                      padding: const EdgeInsets.all(18),
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Color(0xFF09090B),
+                        color: isDark ? const Color(0xFF09090B) : Colors.white,
                       ),
                     )
                   : null,

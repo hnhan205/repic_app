@@ -17,14 +17,20 @@ class CategoryDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF18181B) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF3F3F46) : const Color(0xFFD4D4D8);
+    final textColor = isDark ? Colors.white : const Color(0xFF09090B);
+
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF18181B),
+        color: bgColor,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: const Color(0xFF3F3F46),
+          color: borderColor,
           width: 1,
         ),
       ),
@@ -32,26 +38,26 @@ class CategoryDropdown extends StatelessWidget {
         child: DropdownButton<String?>(
           value: selectedCategoryId,
           isExpanded: true,
-          dropdownColor: const Color(0xFF18181B),
-          iconEnabledColor: Colors.white,
-          style: const TextStyle(
-            color: Colors.white,
+          dropdownColor: bgColor,
+          iconEnabledColor: textColor,
+          style: TextStyle(
+            color: textColor,
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
           onChanged: enabled ? onChanged : null,
           items: [
-            const DropdownMenuItem<String?>(
+            DropdownMenuItem<String?>(
               value: null,
               child: Row(
                 children: [
                   Icon(
                     Icons.layers_outlined,
-                    color: Color(0xFFFBBF24),
+                    color: Colors.amber.shade600,
                     size: 16,
                   ),
-                  SizedBox(width: 8),
-                  Expanded(
+                  const SizedBox(width: 8),
+                  const Expanded(
                     child: Text(
                       'Gán sau',
                       overflow: TextOverflow.ellipsis,

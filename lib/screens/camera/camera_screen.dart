@@ -282,18 +282,20 @@ class _CameraScreenState extends State<CameraScreen> {
     final categoryProvider = context.watch<CategoryProvider>();
     final sessionProvider = context.watch<SessionProvider>();
     final themeProvider = context.watch<ThemeProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final session = sessionProvider.currentSession;
     final activeCategory = session != null
         ? categoryProvider.categoryById(session.activeCategoryId)
         : null;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF09090B),
+      backgroundColor:
+          isDark ? const Color(0xFF09090B) : const Color(0xFFF4F4F5),
       body: SafeArea(
         child: Stack(
           children: [
             Positioned.fill(
-              child: _buildCameraPreview(),
+              child: _buildCameraPreview(isDark),
             ),
             Positioned(
               top: 12,
@@ -341,8 +343,12 @@ class _CameraScreenState extends State<CameraScreen> {
                         child: FilledButton(
                           onPressed: _isEnding ? null : _endAndStartFresh,
                           style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF09090B),
+                            backgroundColor: isDark
+                                ? Colors.white
+                                : const Color(0xFF09090B),
+                            foregroundColor: isDark
+                                ? const Color(0xFF09090B)
+                                : Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(6),
@@ -395,17 +401,21 @@ class _CameraScreenState extends State<CameraScreen> {
     );
   }
 
-  Widget _buildCameraPreview() {
+  Widget _buildCameraPreview(bool isDark) {
     if (_isInitializingCamera) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(color: Colors.white),
-            SizedBox(height: 12),
+            CircularProgressIndicator(
+              color: isDark ? Colors.white : const Color(0xFF09090B),
+            ),
+            const SizedBox(height: 12),
             Text(
               'Đang mở camera...',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(
+                color: isDark ? Colors.white70 : const Color(0xFF52525B),
+              ),
             ),
           ],
         ),
@@ -422,23 +432,29 @@ class _CameraScreenState extends State<CameraScreen> {
             constraints: const BoxConstraints(maxWidth: 360),
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: const Color(0xFF18181B),
+              color: isDark ? const Color(0xFF18181B) : Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF27272A)),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF27272A)
+                    : const Color(0xFFE4E4E7),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.no_photography_outlined,
-                  color: Color(0xFFA1A1AA),
+                  color: isDark
+                      ? const Color(0xFFA1A1AA)
+                      : const Color(0xFF71717A),
                   size: 48,
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'Không thể truy cập camera',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: isDark ? Colors.white : const Color(0xFF09090B),
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -448,8 +464,10 @@ class _CameraScreenState extends State<CameraScreen> {
                 Text(
                   _cameraError ??
                       'Thiết bị không có camera hoặc chưa được cấp quyền.',
-                  style: const TextStyle(
-                    color: Color(0xFFA1A1AA),
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFFA1A1AA)
+                        : const Color(0xFF52525B),
                     fontSize: 13,
                   ),
                   textAlign: TextAlign.center,
@@ -461,8 +479,13 @@ class _CameraScreenState extends State<CameraScreen> {
                     OutlinedButton.icon(
                       onPressed: _initCamera,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFF3F3F46)),
+                        foregroundColor:
+                            isDark ? Colors.white : const Color(0xFF09090B),
+                        side: BorderSide(
+                          color: isDark
+                              ? const Color(0xFF3F3F46)
+                              : const Color(0xFFD4D4D8),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -474,8 +497,10 @@ class _CameraScreenState extends State<CameraScreen> {
                     FilledButton.icon(
                       onPressed: _openGallery,
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF09090B),
+                        backgroundColor:
+                            isDark ? Colors.white : const Color(0xFF09090B),
+                        foregroundColor:
+                            isDark ? const Color(0xFF09090B) : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -511,6 +536,7 @@ class _HeaderActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: 40,
       height: 40,
@@ -518,11 +544,15 @@ class _HeaderActionButton extends StatelessWidget {
         onPressed: onPressed,
         tooltip: tooltip,
         style: IconButton.styleFrom(
-          backgroundColor: const Color(0xFF18181B),
-          foregroundColor: Colors.white,
+          backgroundColor: isDark ? const Color(0xFF18181B) : Colors.white,
+          foregroundColor: isDark ? Colors.white : const Color(0xFF09090B),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(6),
-            side: const BorderSide(color: Color(0xFF3F3F46)),
+            side: BorderSide(
+              color: isDark
+                  ? const Color(0xFF3F3F46)
+                  : const Color(0xFFD4D4D8),
+            ),
           ),
         ),
         icon: Icon(icon, size: 20),

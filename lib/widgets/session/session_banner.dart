@@ -16,15 +16,16 @@ class SessionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isBatch = session.isBatchMode;
     final accentColor = isBatch || category == null
-        ? const Color(0xFFFBBF24)
+        ? Colors.amber.shade600
         : Color(category!.colorValue);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xFF18181B),
+        color: isDark ? const Color(0xFF18181B) : Colors.white,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: accentColor,
@@ -47,8 +48,8 @@ class SessionBanner extends StatelessWidget {
               isBatch ? 'Gán sau' : (category?.name ?? 'Đã chọn'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF09090B),
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
@@ -58,13 +59,15 @@ class SessionBanner extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFF27272A),
+              color: isDark
+                  ? const Color(0xFF27272A)
+                  : const Color(0xFFF4F4F5),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
               '$photoCount ảnh',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF09090B),
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),
