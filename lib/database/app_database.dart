@@ -28,11 +28,22 @@ class AppDatabase {
       version: AppConstants.dbVersion,
       onConfigure: onConfigure,
       onCreate: onCreate,
+      onUpgrade: onUpgrade,
     );
   }
 
   static Future<void> onConfigure(Database db) async {
     await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  static Future<void> onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE photos ADD COLUMN note TEXT');
+    }
   }
 
   static Future<void> onCreate(Database db, int version) async {
@@ -61,6 +72,7 @@ class AppDatabase {
         image_path TEXT NOT NULL,
         category_id TEXT,
         session_id TEXT NOT NULL,
+        note TEXT,
         created_at INTEGER NOT NULL,
         FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
         FOREIGN KEY (session_id) REFERENCES sessions (id) ON DELETE CASCADE

@@ -68,6 +68,17 @@ class PhotoRepository {
     );
   }
 
+  Future<void> updatePhotoNote(String photoId, String? note) async {
+    final db = await _appDatabase.database;
+    final trimmed = note?.trim();
+    await db.update(
+      'photos',
+      {'note': (trimmed == null || trimmed.isEmpty) ? null : trimmed},
+      where: 'id = ?',
+      whereArgs: [photoId],
+    );
+  }
+
   Future<void> assignCategoryToSessionPhotos(
     String sessionId,
     String categoryId,

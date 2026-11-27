@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:provider/provider.dart';
 import 'package:repic_app/app/routes/app_routes.dart';
 import 'package:repic_app/app/theme/app_theme.dart';
@@ -30,6 +31,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   final Set<String> _selectedIds = {};
   bool _isSelectionMode = false;
   bool _isDeleting = false;
+  bool _isExporting = false;
   bool _dragSelectValue = true;
   int? _lastDraggedIndex;
 
@@ -182,6 +184,46 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
+  Future<void> _exportSelected(List<Photo> allPhotos) async {
+    if (_selectedIds.isEmpty || _isExporting || _isDeleting) return;
+
+    final toExport =
+        allPhotos.where((p) => _selectedIds.contains(p.id)).toList();
+    if (toExport.isEmpty) return;
+
+    setState(() => _isExporting = true);
+    try {
+      for (final photo in toExport) {
+        await Gal.putImage(photo.imagePath, album: 'Repic');
+      }
+
+      if (!mounted) return;
+      _exitSelectionMode();
+      HapticFeedback.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Đã lưu ${toExport.length} ảnh về bộ sưu tập điện thoại',
+          ),
+        ),
+      );
+    } on GalException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể lưu ảnh: ${e.type.message}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể lưu ảnh: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
   int? _hitTestGridIndex({
     required Offset localPosition,
     required double maxWidth,
@@ -305,14 +347,28 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: _isDeleting ? null : _exitSelectionMode,
+                  onPressed:
+                      (_isDeleting || _isExporting) ? null : _exitSelectionMode,
                   child: const Text('Hủy'),
+                ),
+                IconButton(
+                  onPressed: (_selectedIds.isEmpty || _isDeleting || _isExporting)
+                      ? null
+                      : () => _exportSelected(photos),
+                  tooltip: 'Lưu về bộ sưu tập',
+                  icon: _isExporting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_outlined),
                 ),
                 const SizedBox(width: 4),
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: FilledButton.icon(
-                    onPressed: (_selectedIds.isEmpty || _isDeleting)
+                    onPressed: (_selectedIds.isEmpty || _isDeleting || _isExporting)
                         ? null
                         : () => _deleteSelected(photos),
                     style: FilledButton.styleFrom(

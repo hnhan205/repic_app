@@ -48,12 +48,17 @@ class PhotoProvider extends ChangeNotifier {
     await loadPhotos();
   }
 
-  Future<Photo?> saveCapturedPhoto(String tempPath, Session session) async {
+  Future<Photo?> saveCapturedPhoto(
+    String tempPath,
+    Session session, {
+    String? note,
+  }) async {
     _error = null;
     try {
       final photo = await _photoService.captureAndSavePhoto(
         tempImagePath: tempPath,
         session: session,
+        note: note,
       );
       await loadPhotos();
       return photo;
@@ -68,6 +73,17 @@ class PhotoProvider extends ChangeNotifier {
     _error = null;
     try {
       await _photoService.changePhotoCategory(photoId, categoryId);
+      await loadPhotos();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> updatePhotoNote(String photoId, String? note) async {
+    _error = null;
+    try {
+      await _photoService.updatePhotoNote(photoId, note);
       await loadPhotos();
     } catch (e) {
       _error = e.toString();

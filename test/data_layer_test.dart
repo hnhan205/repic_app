@@ -45,7 +45,7 @@ void main() {
   group('Models & Constants', () {
     test('AppConstants has expected defaults', () {
       expect(AppConstants.dbName, 'repic.db');
-      expect(AppConstants.dbVersion, 1);
+      expect(AppConstants.dbVersion, 2);
       expect(AppConstants.gridColumns, 3);
       expect(AppConstants.photosFolderName, 'repic_photos');
       expect(AppConstants.defaultCategories.length, 4);
@@ -94,9 +94,13 @@ void main() {
         imagePath: '/tmp/p1.jpg',
         categoryId: 'cat_work',
         sessionId: 's1',
+        note: 'Hóa đơn ăn trưa',
         createdAt: now,
       );
       expect(Photo.fromMap(photo.toMap()), photo);
+
+      final clearedNote = photo.copyWith(clearNote: true);
+      expect(clearedNote.note, isNull);
 
       final uncategorized = photo.copyWith(clearCategoryId: true);
       expect(uncategorized.categoryId, isNull);

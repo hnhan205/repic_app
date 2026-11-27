@@ -4,7 +4,7 @@ class AppConstants {
   AppConstants._();
 
   static const String dbName = 'repic.db';
-  static const int dbVersion = 1;
+  static const int dbVersion = 2;
   static const int gridColumns = 3;
   static const String photosFolderName = 'repic_photos';
 

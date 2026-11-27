@@ -28,6 +28,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Repic cần quyền truy cập camera để chụp ảnh và gắn nhãn ngữ cảnh.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Repic cần quyền lưu ảnh vào thư viện ảnh trên thiết bị.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Repic cần quyền truy cập thư viện ảnh để lưu ảnh vào album.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

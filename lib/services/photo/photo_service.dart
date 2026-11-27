@@ -19,13 +19,16 @@ class PhotoService {
   Future<Photo> captureAndSavePhoto({
     required String tempImagePath,
     required Session session,
+    String? note,
   }) async {
     final savedPath = await _storageService.saveImage(tempImagePath);
+    final trimmedNote = note?.trim();
     final photo = Photo(
       id: _uuid.v4(),
       imagePath: savedPath,
       categoryId: session.activeCategoryId,
       sessionId: session.id,
+      note: (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
       createdAt: DateTime.now(),
     );
     await _photoRepository.insertPhoto(photo);
@@ -51,6 +54,10 @@ class PhotoService {
 
   Future<void> changePhotoCategory(String photoId, String? categoryId) {
     return _photoRepository.updatePhotoCategory(photoId, categoryId);
+  }
+
+  Future<void> updatePhotoNote(String photoId, String? note) {
+    return _photoRepository.updatePhotoNote(photoId, note);
   }
 
   Future<void> deletePhoto(Photo photo) async {

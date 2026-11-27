@@ -105,6 +105,35 @@ class PhotoGridItem extends StatelessWidget {
                     Container(
                       color: AppTheme.accentBlue.withValues(alpha: 0.22),
                     ),
+                  if (photo.note != null && photo.note!.trim().isNotEmpty)
+                    Positioned(
+                      left: 6,
+                      top: 6,
+                      right: isSelectionMode ? 32 : 6,
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            photo.note!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     left: 6,
                     bottom: 6,

@@ -4,6 +4,7 @@ class Photo {
     required this.imagePath,
     this.categoryId,
     required this.sessionId,
+    this.note,
     required this.createdAt,
   });
 
@@ -11,6 +12,7 @@ class Photo {
   final String imagePath;
   final String? categoryId;
   final String sessionId;
+  final String? note;
   final DateTime createdAt;
 
   Map<String, dynamic> toMap() {
@@ -19,6 +21,7 @@ class Photo {
       'image_path': imagePath,
       'category_id': categoryId,
       'session_id': sessionId,
+      'note': note,
       'created_at': createdAt.millisecondsSinceEpoch,
     };
   }
@@ -34,6 +37,7 @@ class Photo {
       imagePath: map['image_path'] as String,
       categoryId: map['category_id'] as String?,
       sessionId: map['session_id'] as String,
+      note: map['note'] as String?,
       createdAt: createdAt,
     );
   }
@@ -44,6 +48,8 @@ class Photo {
     String? categoryId,
     bool clearCategoryId = false,
     String? sessionId,
+    String? note,
+    bool clearNote = false,
     DateTime? createdAt,
   }) {
     return Photo(
@@ -51,6 +57,7 @@ class Photo {
       imagePath: imagePath ?? this.imagePath,
       categoryId: clearCategoryId ? null : (categoryId ?? this.categoryId),
       sessionId: sessionId ?? this.sessionId,
+      note: clearNote ? null : (note ?? this.note),
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -63,15 +70,16 @@ class Photo {
         other.imagePath == imagePath &&
         other.categoryId == categoryId &&
         other.sessionId == sessionId &&
+        other.note == note &&
         other.createdAt == createdAt;
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, imagePath, categoryId, sessionId, createdAt);
+      Object.hash(id, imagePath, categoryId, sessionId, note, createdAt);
 
   @override
   String toString() {
-    return 'Photo(id: $id, imagePath: $imagePath, categoryId: $categoryId, sessionId: $sessionId, createdAt: $createdAt)';
+    return 'Photo(id: $id, imagePath: $imagePath, categoryId: $categoryId, sessionId: $sessionId, note: $note, createdAt: $createdAt)';
   }
 }

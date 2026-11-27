@@ -29,8 +29,11 @@ class CameraScreen extends StatefulWidget {
 
 class _CameraScreenState extends State<CameraScreen> {
   final CameraService _cameraService = CameraService();
+  final TextEditingController _noteController = TextEditingController();
+  final FocusNode _noteFocusNode = FocusNode();
 
   bool _isInitializingCamera = true;
+  bool _isSwitchingCamera = false;
   bool _isCapturing = false;
   bool _isEnding = false;
   bool _hasCheckedStartupRecovery = false;
@@ -187,8 +190,41 @@ class _CameraScreenState extends State<CameraScreen> {
 
   @override
   void dispose() {
+    _noteController.dispose();
+    _noteFocusNode.dispose();
     _cameraService.dispose();
     super.dispose();
+  }
+
+  Future<void> _switchCamera() async {
+    if (_isInitializingCamera ||
+        _isSwitchingCamera ||
+        _isCapturing ||
+        !_cameraService.canSwitchCamera) {
+      return;
+    }
+
+    setState(() {
+      _isSwitchingCamera = true;
+      _cameraError = null;
+    });
+
+    try {
+      await _cameraService.switchCamera();
+      if (!mounted) return;
+      if (!_cameraService.isInitialized && _cameraService.errorMessage != null) {
+        setState(() {
+          _cameraError = _cameraService.errorMessage;
+        });
+      }
+      HapticFeedback.selectionClick();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSwitchingCamera = false;
+        });
+      }
+    }
   }
 
   Future<void> _capturePhoto() async {
@@ -216,7 +252,12 @@ class _CameraScreenState extends State<CameraScreen> {
 
     try {
       final tempPath = await _cameraService.takePicture();
-      await photoProvider.saveCapturedPhoto(tempPath, session);
+      final noteText = _noteController.text.trim();
+      await photoProvider.saveCapturedPhoto(
+        tempPath,
+        session,
+        note: noteText.isEmpty ? null : noteText,
+      );
       if (photoProvider.error != null) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -224,6 +265,10 @@ class _CameraScreenState extends State<CameraScreen> {
         );
       } else {
         sessionProvider.incrementPhotoCount();
+        if (noteText.isNotEmpty && mounted) {
+          _noteController.clear();
+          _noteFocusNode.unfocus();
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -409,6 +454,19 @@ class _CameraScreenState extends State<CameraScreen> {
                       ),
                     ],
                     const Spacer(),
+                    if (_cameraService.canSwitchCamera) ...[
+                      _BarActionButton(
+                        icon: Icons.flip_camera_ios_outlined,
+                        tooltip: 'Đổi camera trước / sau',
+                        onPressed: (_isInitializingCamera ||
+                                _isSwitchingCamera ||
+                                _isCapturing ||
+                                _isEnding)
+                            ? null
+                            : _switchCamera,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     _BarActionButton(
                       icon: Icons.add,
                       tooltip: 'Tạo nhãn mới',
@@ -433,9 +491,14 @@ class _CameraScreenState extends State<CameraScreen> {
           // 2. FULL-BLEED CAMERA BODY (lấp đầy 100% giữa 2 thanh bar)
           Expanded(
             child: GestureDetector(
-              onTap: _showQuickTagPicker
-                  ? () => setState(() => _showQuickTagPicker = false)
-                  : null,
+              onTap: () {
+                if (_showQuickTagPicker) {
+                  setState(() => _showQuickTagPicker = false);
+                }
+                if (_noteFocusNode.hasFocus) {
+                  _noteFocusNode.unfocus();
+                }
+              },
               child: Container(
                 color: isDark
                     ? const Color(0xFF09090B)
@@ -444,6 +507,24 @@ class _CameraScreenState extends State<CameraScreen> {
                   fit: StackFit.expand,
                   children: [
                     _buildCameraPreview(isDark),
+
+                    // Locket-style optional photo context/note pill
+                    if (!_showQuickTagPicker)
+                      Positioned(
+                        left: 20,
+                        right: 20,
+                        bottom: 14,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 360),
+                            child: _LocketNotePill(
+                              controller: _noteController,
+                              focusNode: _noteFocusNode,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                        ),
+                      ),
 
                     // Shutter flash effect
                     IgnorePointer(
@@ -937,6 +1018,86 @@ class _BarActionButton extends StatelessWidget {
           ),
         ),
         icon: Icon(icon, size: 20),
+      ),
+    );
+  }
+}
+
+class _LocketNotePill extends StatelessWidget {
+  const _LocketNotePill({
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasText = controller.text.trim().isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.52),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: hasText ? 0.45 : 0.22),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.edit_note_rounded,
+            size: 18,
+            color: Colors.white.withValues(alpha: 0.85),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              onChanged: onChanged,
+              maxLength: 80,
+              maxLines: 1,
+              textInputAction: TextInputAction.done,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                counterText: '',
+                border: InputBorder.none,
+                hintText: 'Thêm ngữ cảnh cho ảnh (tùy chọn)...',
+                hintStyle: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 9),
+              ),
+            ),
+          ),
+          if (hasText)
+            GestureDetector(
+              onTap: () {
+                controller.clear();
+                onChanged('');
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 17,
+                  color: Colors.white.withValues(alpha: 0.8),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
