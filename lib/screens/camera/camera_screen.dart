@@ -142,6 +142,28 @@ class _CameraScreenState extends State<CameraScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<void> _handleBack() async {
+    if (_isEnding) return;
+    final sessionProvider = context.read<SessionProvider>();
+    final session = sessionProvider.currentSession;
+
+    if (session == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    if (sessionProvider.sessionPhotoCount > 0) {
+      await _endSession();
+      return;
+    }
+
+    setState(() => _isEnding = true);
+    await sessionProvider.discardCurrentSession();
+    if (!mounted) return;
+    setState(() => _isEnding = false);
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final categoryProvider = context.watch<CategoryProvider>();
@@ -151,24 +173,31 @@ class _CameraScreenState extends State<CameraScreen> {
         ? categoryProvider.categoryById(session.activeCategoryId)
         : null;
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: _buildCameraPreview(),
-            ),
-            Positioned(
-              top: 12,
-              left: 12,
-              right: 12,
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: _buildCameraPreview(),
+              ),
+              Positioned(
+                top: 12,
+                left: 12,
+                right: 12,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: _isEnding ? null : _handleBack,
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.black54,
                           foregroundColor: Colors.white,
@@ -238,6 +267,7 @@ class _CameraScreenState extends State<CameraScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
